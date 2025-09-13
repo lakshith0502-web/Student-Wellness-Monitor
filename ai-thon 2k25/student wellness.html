@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Wellness Monitor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        
+        .mood-btn {
+            transition: all 0.2s ease;
+        }
+        
+        .mood-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        .mood-btn.selected {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-purple-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <div class="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg mr-3"></div>
+                        <span class="text-xl font-bold text-gray-800">Wellness Monitor</span>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="showPage('home')" class="nav-btn text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium">Home</button>
+                    <button onclick="showPage('dashboard')" class="nav-btn text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium">Dashboard</button>
+                    <button onclick="showPage('checkin')" class="nav-btn text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium">Check-In</button>
+                    <button onclick="showPage('insights')" class="nav-btn text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium">Insights</button>
+                    <button onclick="showPage('challenges')" class="nav-btn text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium">Challenges</button>
+                    <button onclick="showPage('goals')" class="nav-btn text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium">Goals</button>
+                    <button onclick="showPage('resources')" class="nav-btn text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium">Resources</button>
+                    <button onclick="showPage('community')" class="nav-btn text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium">Community</button>
+                    <button onclick="showPage('profile')" class="nav-btn text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium">Profile</button>
+                    <button onclick="showPage('emergency')" class="bg-red-500 text-white px-3 py-2 rounded-md text-sm font-medium hover:bg-red-600 transition-colors">🆘 Emergency</button>
+                    <button onclick="toggleChatbot()" class="bg-purple-500 text-white px-3 py-2 rounded-md text-sm font-medium hover:bg-purple-600 transition-colors">🤖 AI Assistant</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- AI Chatbot -->
+    <div id="chatbot" class="fixed bottom-4 right-4 z-50 hidden">
+        <div class="bg-white rounded-lg shadow-xl border border-gray-200 w-80 h-96 flex flex-col">
+            <div class="bg-purple-500 text-white p-4 rounded-t-lg flex justify-between items-center">
+                <div class="flex items-center">
+                    <span class="text-lg mr-2">🤖</span>
+                    <span class="font-semibold">Wellness Assistant</span>
+                </div>
+                <button onclick="toggleChatbot()" class="text-white hover:text-gray-200">×</button>
+            </div>
+            <div id="chatMessages" class="flex-1 p-4 overflow-y-auto space-y-3">
+                <div class="bg-purple-50 p-3 rounded-lg">
+                    <p class="text-sm text-purple-800">Hi! I'm your wellness assistant. I can help you with stress management, mood tracking tips, or just listen if you need to talk. How are you feeling today?</p>
+                </div>
+            </div>
+            <div class="p-4 border-t">
+                <div class="flex space-x-2">
+                    <input type="text" id="chatInput" placeholder="Type your message..." class="flex-1 p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm">
+                    <button onclick="sendChatMessage()" class="bg-purple-500 text-white px-3 py-2 rounded-lg hover:bg-purple-600 transition-colors">Send</button>
+                </div>
+                <div class="flex space-x-2 mt-2">
+                    <button onclick="quickChat('stressed')" class="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded hover:bg-gray-200">I'm stressed</button>
+                    <button onclick="quickChat('anxious')" class="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded hover:bg-gray-200">Feeling anxious</button>
+                    <button onclick="quickChat('tips')" class="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded hover:bg-gray-200">Need tips</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div id="notification" class="notification bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg">
+        <div class="flex items-center">
+            <span id="notificationText">Mood saved successfully!</span>
+            <button onclick="hideNotification()" class="ml-4 text-white hover:text-gray-200">×</button>
+        </div>
+    </div>
+
+    <!-- Home Page -->
+    <div id="home" class="page">
+        <div class="gradient-bg text-white py-20">
+            <div class="max-w-4xl mx-auto text-center px-4">
+                <h1 class="text-5xl font-bold mb-6">Welcome to Your Wellness Journey</h1>
+                <p class="text-xl mb-8 opacity-90">Track your mood, understand your patterns, and build healthier habits with our supportive community.</p>
+                <div class="flex flex-wrap justify-center gap-4">
+                    <button onclick="showPage('checkin')" class="bg-white text-blue-600 px-8 py-3 rounded-full font-semibold hover:bg-blue-50 transition-colors">Quick Check-In</button>
+                    <button onclick="showPage('dashboard')" class="border-2 border-white text-white px-8 py-3 rounded-full font-semibold hover:bg-white hover:text-blue-600 transition-colors">View Dashboard</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="max-w-6xl mx-auto px-4 py-16">
+            <div class="grid md:grid-cols-3 gap-8">
+                <div class="bg-white rounded-xl p-6 shadow-lg card-hover">
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
+                        <span class="text-2xl">📊</span>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3">Track Your Mood</h3>
+                    <p class="text-gray-600">Log your daily emotions, sleep, and energy levels to understand your wellness patterns.</p>
+                </div>
+                
+                <div class="bg-white rounded-xl p-6 shadow-lg card-hover">
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-4">
+                        <span class="text-2xl">🎯</span>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3">Set Goals</h3>
+                    <p class="text-gray-600">Create personalized wellness goals and track your progress with smart reminders.</p>
+                </div>
+                
+                <div class="bg-white rounded-xl p-6 shadow-lg card-hover">
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-4">
+                        <span class="text-2xl">🤝</span>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3">Connect & Support</h3>
+                    <p class="text-gray-600">Join our supportive community and access professional resources when you need them.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Page -->
+    <div id="dashboard" class="page hidden">
+        <div class="max-w-6xl mx-auto px-4 py-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-8">Your Wellness Dashboard</h1>
+            
+            <div class="grid lg:grid-cols-3 gap-6 mb-8">
+                <div class="bg-white rounded-xl p-6 shadow-lg">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">Today's Mood</h3>
+                    <div class="flex items-center">
+                        <span class="text-4xl mr-3" id="todayMoodEmoji">😊</span>
+                        <div>
+                            <p class="text-2xl font-bold text-blue-600" id="todayMoodText">Happy</p>
+                            <p class="text-sm text-gray-500">Logged 2 hours ago</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl p-6 shadow-lg">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">Sleep & Energy</h3>
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Sleep:</span>
+                            <span class="font-semibold" id="todaySleep">7.5 hours</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Energy:</span>
+                            <span class="font-semibold" id="todayEnergy">High</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl p-6 shadow-lg">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">Quick Actions</h3>
+                    <div class="space-y-2">
+                        <button onclick="showPage('checkin')" class="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition-colors">New Check-In</button>
+                        <button onclick="showPage('insights')" class="w-full bg-gray-100 text-gray-700 py-2 rounded-lg hover:bg-gray-200 transition-colors">View Insights</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-xl p-6 shadow-lg">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">Weekly Mood Trend</h3>
+                    <canvas id="weeklyMoodChart" width="400" height="200"></canvas>
+                </div>
+                
+                <div class="bg-white rounded-xl p-6 shadow-lg">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">Personalized Recommendations</h3>
+                    <div class="space-y-3">
+                        <div class="p-3 bg-blue-50 rounded-lg">
+                            <p class="text-sm font-medium text-blue-800">💤 Sleep Tip</p>
+                            <p class="text-sm text-blue-700">Try going to bed 30 minutes earlier to improve your energy levels.</p>
+                        </div>
+                        <div class="p-3 bg-green-50 rounded-lg">
+                            <p class="text-sm font-medium text-green-800">🧘 Mindfulness</p>
+                            <p class="text-sm text-green-700">Consider a 5-minute meditation when feeling stressed.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Check-In Page -->
+    <div id="checkin" class="page hidden">
+        <div class="max-w-4xl mx-auto px-4 py-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-8 text-center">How are you feeling today?</h1>
+            
+            <div class="bg-white rounded-xl p-8 shadow-lg">
+                <div class="mb-8">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">Select your mood:</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        <button onclick="selectMood('happy', '😊')" class="mood-btn p-4 border-2 border-gray-200 rounded-xl text-center hover:border-blue-300" data-mood="happy">
+                            <div class="text-4xl mb-2">😊</div>
+                            <div class="font-medium">Happy</div>
+                        </button>
+                        <button onclick="selectMood('sad', '😢')" class="mood-btn p-4 border-2 border-gray-200 rounded-xl text-center hover:border-blue-300" data-mood="sad">
+                            <div class="text-4xl mb-2">😢</div>
+                            <div class="font-medium">Sad</div>
+                        </button>
+                        <button onclick="selectMood('stressed', '😰')" class="mood-btn p-4 border-2 border-gray-200 rounded-xl text-center hover:border-blue-300" data-mood="stressed">
+                            <div class="text-4xl mb-2">😰</div>
+                            <div class="font-medium">Stressed</div>
+                        </button>
+                        <button onclick="selectMood('anxious', '😟')" class="mood-btn p-4 border-2 border-gray-200 rounded-xl text-center hover:border-blue-300" data-mood="anxious">
+                            <div class="text-4xl mb-2">😟</div>
+                            <div class="font-medium">Anxious</div>
+                        </button>
+                        <button onclick="selectMood('tired', '😴')" class="mood-btn p-4 border-2 border-gray-200 rounded-xl text-center hover:border-blue-300" data-mood="tired">
+                            <div class="text-4xl mb-2">😴</div>
+                            <div class="font-medium">Tired</div>
+                        </button>
+                        <button onclick="selectMood('motivated', '💪')" class="mood-btn p-4 border-2 border-gray-200 rounded-xl text-center hover:border-blue-300" data-mood="motivated">
+                            <div class="text-4xl mb-2">💪</div>
+                            <div class="font-medium">Motivated</div>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="grid md:grid-cols-2 gap-6 mb-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Sleep Hours</label>
+                        <input type="number" id="sleepHours" min="0" max="24" step="0.5" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="7.5">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Energy Level</label>
+                        <select id="energyLevel" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option value="">Select energy level</option>
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Notes (Optional)</label>
+                    <textarea id="moodNotes" rows="4" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="How are you feeling? What's on your mind?"></textarea>
+                </div>
+                
+                <button onclick="saveMood()" class="w-full bg-blue-500 text-white py-3 rounded-lg font-semibold hover:bg-blue-600 transition-colors">Save Check-In</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Insights Page -->
+    <div id="insights" class="page hidden">
+        <div class="max-w-6xl mx-auto px-4 py-8">
+            <div class="flex justify-between items-center mb-8">
+                <h1 class="text-3xl font-bold text-gray-800">Advanced Analytics & Insights</h1>
+                <div class="flex space-x-2">
+                    <button onclick="generatePDFReport()" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors">📄 PDF Report</button>
+                    <button onclick="downloadReport()" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors">📊 Download Data</button>
+                </div>
+            </div>
+            
+            <!-- Monthly Wellness Score -->
+            <div class="bg-gradient-to-r from-purple-500 to-blue-600 rounded-xl p-6 text-white mb-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-2xl font-bold mb-2">Monthly Wellness Score</h3>
+                        <p class="opacity-90">Your overall wellness index for this month</p>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-5xl font-bold mb-2">8.2</div>
+                        <div class="text-sm opacity-90">out of 10</div>
+                        <div class="text-sm bg-white bg-opacity-20 px-3 py-1 rounded-full mt-2">↗️ +0.8 from last month</div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-4 gap-4 mt-6">
+                    <div class="text-center">
+                        <div class="text-2xl font-bold">7.8</div>
+                        <div class="text-sm opacity-90">Sleep Quality</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-2xl font-bold">8.5</div>
+                        <div class="text-sm opacity-90">Mood Stability</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-2xl font-bold">8.0</div>
+                        <div class="text-sm opacity-90">Energy Levels</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-2xl font-bold">8.6</div>
+                        <div class="text-sm opacity-90">Social Connection</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Mood Prediction -->
+            <div class="grid lg:grid-cols-2 gap-6 mb-8">
+                <div class="bg-white rounded-xl p-6 shadow-lg">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">🔮 Mood Prediction</h3>
+                    <div class="mb-4">
+                        <p class="text-gray-600 mb-3">Based on your patterns, here's how you might feel in the coming days:</p>
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between p-2 bg-green-50 rounded">
+                                <span class="text-sm">Tomorrow</span>
+                                <div class="flex items-center">
+                                    <span class="text-lg mr-2">😊</span>
+                                    <span class="text-sm font-medium text-green-700">Likely Positive (85%)</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between p-2 bg-yellow-50 rounded">
+                                <span class="text-sm">Tuesday</span>
+                                <div class="flex items-center">
+                                    <span class="text-lg mr-2">😐</span>
+                                    <span class="text-sm font-medium text-yellow-700">Neutral (70%)</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between p-2 bg-blue-50 rounded">
+                                <span class="text-sm">Wednesday</span>
+                                <div class="flex items-center">
+                                    <span class="text-lg mr-2">💪</span>
+                                    <span class="text-sm font-medium text-blue-700">Motivated (78%)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-blue-50 p-3 rounded-lg">
+                        <p class="text-sm text-blue-800"><strong>💡 Tip:</strong> Tuesday tends to be challenging for you. Consider scheduling lighter activities and extra self-care.</p>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl p-6 shadow-lg">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">📈 Correlation Analysis</h3>
+                    <div class="space-y-4">
+                        <div class="p-3 border-l-4 border-green-500 bg-green-50">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="font-medium text-green-800">Sleep & Mood</span>
+                                <span class="text-sm bg-green-200 text-green-800 px-2 py-1 rounded">Strong +0.82</span>
+                            </div>
+                            <p class="text-sm text-green-700">7+ hours of sleep strongly correlates with positive mood</p>
+                        </div>
+                        
+                        <div class="p-3 border-l-4 border-blue-500 bg-blue-50">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="font-medium text-blue-800">Exercise & Energy</span>
+                                <span class="text-sm bg-blue-200 text-blue-800 px-2 py-1 rounded">Moderate +0.65</span>
+                            </div>
+                            <p class="text-sm text-blue-700">Regular exercise boosts your energy levels significantly</p>
+                        </div>
+                        
+                        <div class="p-3 border-l-4 border-purple-500 bg-purple-50">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="font-medium text-purple-800">Social Time & Happiness</span>
+                                <span class="text-sm bg-purple-200 text-purple-800 px-2 py-1 rounded">Strong +0.78</span>
+                            </div>
+                            <p class="text-sm text-purple-700">Social interactions greatly improve your mood</p>
+                        </div>
+                        
+                        <div class="p-3 border-l-4 border-orange-500 bg-orange-50">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="font-medium text-orange-800">Study Hours & Stress</span>
+                                <span class="text-sm bg-orange-200 text-orange-800 px-2 py-1 rounded">Weak +0.35</span>
+                            </div>
+                            <p class="text-sm text-orange-700">Long study sessions slightly increase stress levels</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="grid lg:grid-cols-2 gap-6 mb-8">
+                <div class="bg-white rounded-xl p-6 shadow-lg">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">Mood Trend Analysis</h3>
+                    <canvas id="moodTrendChart" width="400" height="200"></canvas>
+                </div>
+                
+                <div class="bg-white rounded-xl p-6 shadow-lg">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">Sleep vs Mood Correlation</h3>
+                    <canvas id="sleepMoodChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+            
+            <!-- AI Sentiment Analysis -->
+            <div class="bg-white rounded-xl p-6 shadow-lg mb-8">
+                <h3 class="text-lg font-semibold mb-4 text-gray-800">🤖 AI Sentiment Insights</h3>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <h4 class="font-medium text-gray-700 mb-3">Recent Note Analysis</h4>
+                        <div class="space-y-3">
+                            <div class="p-3 bg-green-50 rounded-lg">
+                                <div class="flex items-center mb-2">
+                                    <span class="w-3 h-3 bg-green-500 rounded-full mr-2"></span>
+                                    <span class="text-sm font-medium text-green-800">Positive Themes (65%)</span>
+                                </div>
+                                <p class="text-sm text-green-700">Achievement, gratitude, social connections</p>
+                            </div>
+                            <div class="p-3 bg-yellow-50 rounded-lg">
+                                <div class="flex items-center mb-2">
+                                    <span class="w-3 h-3 bg-yellow-500 rounded-full mr-2"></span>
+                                    <span class="text-sm font-medium text-yellow-800">Neutral Themes (25%)</span>
+                                </div>
+                                <p class="text-sm text-yellow-700">Daily routines, planning, observations</p>
+                            </div>
+                            <div class="p-3 bg-red-50 rounded-lg">
+                                <div class="flex items-center mb-2">
+                                    <span class="w-3 h-3 bg-red-500 rounded-full mr-2"></span>
+                                    <span class="text-sm font-medium text-red-800">Stress Indicators (10%)</span>
+                                </div>
+                                <p class="text-sm text-red-700">Exam pressure, time management</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="font-medium text-gray-700 mb-3">Adaptive Recommendations</h4>
+                        <div class="space-y-3">
+                            <div class="p-3 bg-blue-50 rounded-lg">
+                                <div class="flex items-center mb-1">
+                                    <span class="text-lg mr-2">🧘</span>
+                                    <span class="text-sm font-medium text-blue-800">Stress Management</span>
+                                </div>
+                                <p class="text-sm text-blue-700">Try the 4-7-8 breathing technique when feeling overwhelmed</p>
+                            </div>
+                            <div class="p-3 bg-purple-50 rounded-lg">
+                                <div class="flex items-center mb-1">
+                                    <span class="text-lg mr-2">📅</span>
+                                    <span class="text-sm font-medium text-purple-800">Time Management</span>
+                                </div>
+                                <p class="text-sm text-purple-700">Break study sessions into 25-minute focused blocks</p>
+                            </div>
+                            <div class="p-3 bg-green-50 rounded-lg">
+                                <div class="flex items-center mb-1">
+                                    <span class="text-lg mr-2">🤝</span>
+                                    <span class="text-sm font-medium text-green-800">Social Connection</span>
+                                </div>
+                                <p class="text-sm text-green-700">Schedule regular check-ins with friends or family</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Therapist-Friendly Summary -->
+            <div class="bg-white rounded-xl p-6 shadow-lg">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800">📋 Therapist-Friendly Summary</h3>
+                    <button onclick="generateTherapistReport()" class="bg-purple-500 text-white px-4 py-2 rounded-lg hover:bg-purple-600 transition-colors">Generate Report</button>
+                </div>
+                <div class="grid md:grid-cols-3 gap-4">
+                    <div class="p-4 border border-gray-200 rounded-lg">
+                        <h4 class="font-medium text-gray-800 mb-2">Key Patterns</h4>
+                        <ul class="text-sm text-gray-600 space-y-1">
+                            <li>• Mood dips on Tuesdays consistently</li>
+                            <li>• Sleep quality directly impacts next-day mood</li>
+                            <li>• Social activities boost wellbeing significantly</li>
+                        </ul>
+                    </div>
+                    <div class="p-4 border border-gray-200 rounded-lg">
+                        <h4 class="font-medium text-gray-800 mb-2">Strengths</h4>
+                        <ul class="text-sm text-gray-600 space-y-1">
+                            <li>• Consistent sleep schedule</li>
+                            <li>• Regular mood tracking</li>
+                            <li>• Positive social connections</li>
+                        </ul>
+                    </div>
+                    <div class="p-4 border border-gray-200 rounded-lg">
+                        <h4 class="font-medium text-gray-800 mb-2">Areas for Focus</h4>
+                        <ul class="text-sm text-gray-600 space-y-1">
+                            <li>• Stress management techniques</li>
+                            <li>• Tuesday coping strategies</li>
+                            <li>• Study-life balance</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Resources Page -->
+    <div id="resources" class="page hidden">
+        <div class="max-w-6xl mx-auto px-4 py-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-8">Wellness Tools & Resources</h1>
+            
+            <div class="mb-6">
+                <input type="text" id="resourceSearch" placeholder="Search articles, videos, tools, and FAQs..." class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            
+            <!-- Wellness Tools Section -->
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">🧘 Interactive Wellness Tools</h2>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6 shadow-lg card-hover">
+                        <div class="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center mb-4">
+                            <span class="text-2xl text-white">🫁</span>
+                        </div>
+                        <h3 class="text-lg font-semibold mb-2">Breathing Exercises</h3>
+                        <p class="text-gray-600 mb-4">Guided breathing techniques for anxiety, stress relief, and focus.</p>
+                        <button onclick="startBreathingTool()" class="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition-colors">Start Exercise</button>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-6 shadow-lg card-hover">
+                        <div class="w-12 h-12 bg-purple-500 rounded-lg flex items-center justify-center mb-4">
+                            <span class="text-2xl text-white">🧘</span>
+                        </div>
+                        <h3 class="text-lg font-semibold mb-2">Meditation Library</h3>
+                        <p class="text-gray-600 mb-4">Guided meditations for sleep, anxiety, focus, and self-compassion.</p>
+                        <button onclick="openMeditationLibrary()" class="w-full bg-purple-500 text-white py-2 rounded-lg hover:bg-purple-600 transition-colors">Browse Library</button>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6 shadow-lg card-hover">
+                        <div class="w-12 h-12 bg-green-500 rounded-lg flex items-center justify-center mb-4">
+                            <span class="text-2xl text-white">📝</span>
+                        </div>
+                        <h3 class="text-lg font-semibold mb-2">Gratitude Journal</h3>
+                        <p class="text-gray-600 mb-4">Daily prompts to cultivate gratitude and positive thinking.</p>
+                        <button onclick="openGratitudeJournal()" class="w-full bg-green-500 text-white py-2 rounded-lg hover:bg-green-600 transition-colors">Start Writing</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Achievements Section -->
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">🏆 Your Achievements</h2>
+                <div class="bg-white rounded-xl p-6 shadow-lg">
+                    <div class="grid md:grid-cols-4 gap-4 mb-6">
+                        <div class="text-center p-4 bg-yellow-50 rounded-lg">
+                            <div class="text-3xl mb-2">🔥</div>
+                            <div class="font-bold text-yellow-800">7 Day Streak</div>
+                            <div class="text-sm text-yellow-600">Daily check-ins</div>
+                        </div>
+                        <div class="text-center p-4 bg-blue-50 rounded-lg">
+                            <div class="text-3xl mb-2">🌟</div>
+                            <div class="font-bold text-blue-800">Mood Master</div>
+                            <div class="text-sm text-blue-600">50 mood entries</div>
+                        </div>
+                        <div class="text-center p-4 bg-green-50 rounded-lg">
+                            <div class="text-3xl mb-2">🧘</div>
+                            <div class="font-bold text-green-800">Zen Seeker</div>
+                            <div class="text-sm text-green-600">10 meditation sessions</div>
+                        </div>
+                        <div class="text-center p-4 bg-purple-50 rounded-lg opacity-50">
+                            <div class="text-3xl mb-2">💪</div>
+                            <div class="font-bold text-purple-800">Goal Crusher</div>
+                            <div class="text-sm text-purple-600">Complete 5 goals</div>
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-gray-600 mb-4">Keep going! You're doing great on your wellness journey.</p>
+                        <div class="bg-gray-200 rounded-full h-2 mb-2">
+                            <div class="bg-blue-500 h-2 rounded-full" style="width: 60%"></div>
+                        </div>
+                        <p class="text-sm text-gray-500">60% to next achievement: "Consistency Champion"</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Educational Resources -->
+            <div>
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">📚 Educational Resources</h2>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="bg-white rounded-xl p-6 shadow-lg card-hover">
+                        <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
+                            <span class="text-2xl">📚</span>
+                        </div>
+                        <h3 class="text-lg font-semibold mb-2">Managing Stress</h3>
+                        <p class="text-gray-600 mb-4">Learn effective techniques to handle academic and personal stress.</p>
+                        <div class="flex space-x-2">
+                            <button onclick="bookmarkResource('stress')" class="text-blue-500 hover:text-blue-700">🔖 Bookmark</button>
+                            <button onclick="shareResource('stress')" class="text-green-500 hover:text-green-700">📤 Share</button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl p-6 shadow-lg card-hover">
+                        <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-4">
+                            <span class="text-2xl">🎥</span>
+                        </div>
+                        <h3 class="text-lg font-semibold mb-2">Sleep Hygiene</h3>
+                        <p class="text-gray-600 mb-4">Video guide on improving your sleep quality and establishing healthy routines.</p>
+                        <div class="flex space-x-2">
+                            <button onclick="bookmarkResource('sleep')" class="text-blue-500 hover:text-blue-700">🔖 Bookmark</button>
+                            <button onclick="shareResource('sleep')" class="text-green-500 hover:text-green-700">📤 Share</button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl p-6 shadow-lg card-hover">
+                        <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-4">
+                            <span class="text-2xl">❓</span>
+                        </div>
+                        <h3 class="text-lg font-semibold mb-2">Mental Health FAQ</h3>
+                        <p class="text-gray-600 mb-4">Common questions about student mental health and wellness answered by experts.</p>
+                        <div class="flex space-x-2">
+                            <button onclick="bookmarkResource('faq')" class="text-blue-500 hover:text-blue-700">🔖 Bookmark</button>
+                            <button onclick="shareResource('faq')" class="text-green-500 hover:text-green-700">📤 Share</button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl p-6 shadow-lg card-hover">
+                        <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mb-4">
+                            <span class="text-2xl">🎯</span>
+                        </div>
+                        <h3 class="text-lg font-semibold mb-2">Study-Life Balance</h3>
+                        <p class="text-gray-600 mb-4">Tips for managing academic workload while maintaining mental health.</p>
+                        <div class="flex space-x-2">
+                            <button onclick="bookmarkResource('balance')" class="text-blue-500 hover:text-blue-700">🔖 Bookmark</button>
+                            <button onclick="shareResource('balance')" class="text-green-500 hover:text-green-700">📤 Share</button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl p-6 shadow-lg card-hover">
+                        <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center mb-4">
+                            <span class="text-2xl">🤝</span>
+                        </div>
+                        <h3 class="text-lg font-semibold mb-2">Building Support Networks</h3>
+                        <p class="text-gray-600 mb-4">How to create and maintain healthy relationships during college.</p>
+                        <div class="flex space-x-2">
+                            <button onclick="bookmarkResource('support')" class="text-blue-500 hover:text-blue-700">🔖 Bookmark</button>
+                            <button onclick="shareResource('support')" class="text-green-500 hover:text-green-700">📤 Share</button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl p-6 shadow-lg card-hover">
+                        <div class="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center mb-4">
+                            <span class="text-2xl">💡</span>
+                        </div>
+                        <h3 class="text-lg font-semibold mb-2">Mindfulness Techniques</h3>
+                        <p class="text-gray-600 mb-4">Simple mindfulness practices you can do anywhere, anytime.</p>
+                        <div class="flex space-x-2">
+                            <button onclick="bookmarkResource('mindfulness')" class="text-blue-500 hover:text-blue-700">🔖 Bookmark</button>
+                            <button onclick="shareResource('mindfulness')" class="text-green-500 hover:text-green-700">📤 Share</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Community Page -->
+    <div id="community" class="page hidden">
+        <div class="max-w-6xl mx-auto px-4 py-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-8">Community Support</h1>
+            
+            <div class="grid lg:grid-cols-3 gap-6 mb-8">
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-xl p-6 shadow-lg mb-6">
+                        <h3 class="text-lg font-semibold mb-4 text-gray-800">Discussion Topics</h3>
+                        <div class="space-y-3">
+                            <div class="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer">
+                                <h4 class="font-medium text-gray-800">Exam Anxiety Support</h4>
+                                <p class="text-sm text-gray-600">24 replies • Last active 2 hours ago</p>
+                            </div>
+                            <div class="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer">
+                                <h4 class="font-medium text-gray-800">Sleep Schedule Tips</h4>
+                                <p class="text-sm text-gray-600">18 replies • Last active 4 hours ago</p>
+                            </div>
+                            <div class="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer">
+                                <h4 class="font-medium text-gray-800">Mindfulness & Meditation</h4>
+                                <p class="text-sm text-gray-600">31 replies • Last active 6 hours ago</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl p-6 shadow-lg">
+                        <h3 class="text-lg font-semibold mb-4 text-gray-800">Start a New Discussion</h3>
+                        <input type="text" placeholder="Discussion title..." class="w-full p-3 border border-gray-300 rounded-lg mb-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <textarea placeholder="Share your thoughts or ask for support..." rows="4" class="w-full p-3 border border-gray-300 rounded-lg mb-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent"></textarea>
+                        <button onclick="postDiscussion()" class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 transition-colors">Post Discussion</button>
+                    </div>
+                </div>
+                
+                <div>
+                    <div class="bg-white rounded-xl p-6 shadow-lg mb-6">
+                        <h3 class="text-lg font-semibold mb-4 text-gray-800">Community Guidelines</h3>
+                        <ul class="text-sm text-gray-600 space-y-2">
+                            <li>• Be respectful and supportive</li>
+                            <li>• Keep discussions anonymous</li>
+                            <li>• No medical advice</li>
+                            <li>• Report inappropriate content</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl p-6 shadow-lg">
+                        <h3 class="text-lg font-semibold mb-4 text-gray-800">Active Members</h3>
+                        <div class="space-y-2">
+                            <div class="flex items-center">
+                                <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-medium mr-3">A</div>
+                                <span class="text-sm text-gray-700">Anonymous User</span>
+                            </div>
+                            <div class="flex items-center">
+                                <div class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center text-white text-sm font-medium mr-3">B</div>
+                                <span class="text-sm text-gray-700">Anonymous User</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Challenges & Habits Page -->
+    <div id="challenges" class="page hidden">
+        <div class="max-w-6xl mx-auto px-4 py-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-8">Wellness Challenges & Habits</h1>
+            
+            <div class="grid lg:grid-cols-2 gap-6 mb-8">
+                <div class="bg-white rounded-xl p-6 shadow-lg">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">Active Challenges</h3>
+                    <div class="space-y-4">
+                        <div class="p-4 border-2 border-blue-200 rounded-lg bg-blue-50">
+                            <div class="flex justify-between items-start mb-2">
+                                <h4 class="font-medium text-blue-800">7-Day Mindfulness Challenge</h4>
+                                <span class="text-sm bg-blue-200 text-blue-800 px-2 py-1 rounded">Day 3/7</span>
+                            </div>
+                            <p class="text-sm text-blue-700 mb-3">Practice 5 minutes of meditation daily</p>
+                            <div class="flex items-center justify-between">
+                                <div class="flex space-x-1">
+                                    <div class="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center text-white text-xs">✓</div>
+                                    <div class="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center text-white text-xs">✓</div>
+                                    <div class="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center text-white text-xs">✓</div>
+                                    <div class="w-6 h-6 bg-gray-200 rounded-full"></div>
+                                    <div class="w-6 h-6 bg-gray-200 rounded-full"></div>
+                                    <div class="w-6 h-6 bg-gray-200 rounded-full"></div>
+                                    <div class="w-6 h-6 bg-gray-200 rounded-full"></div>
+                                </div>
+                                <button onclick="completeChallenge('mindfulness')" class="bg-blue-500 text-white px-3 py-1 rounded text-sm hover:bg-blue-600">Complete Today</button>
+                            </div>
+                        </div>
+                        
+                        <div class="p-4 border-2 border-green-200 rounded-lg bg-green-50">
+                            <div class="flex justify-between items-start mb-2">
+                                <h4 class="font-medium text-green-800">Sleep Schedule Challenge</h4>
+                                <span class="text-sm bg-green-200 text-green-800 px-2 py-1 rounded">Day 5/14</span>
+                            </div>
+                            <p class="text-sm text-green-700 mb-3">Go to bed by 10 PM for 2 weeks</p>
+                            <div class="flex items-center justify-between">
+                                <div class="text-sm text-green-600">🔥 5 day streak!</div>
+                                <button onclick="completeChallenge('sleep')" class="bg-green-500 text-white px-3 py-1 rounded text-sm hover:bg-green-600">Mark Complete</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button onclick="showChallengeLibrary()" class="w-full mt-4 bg-gray-100 text-gray-700 py-2 rounded-lg hover:bg-gray-200 transition-colors">Browse More Challenges</button>
+                </div>
+                
+                <div class="bg-white rounded-xl p-6 shadow-lg">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">Custom Habits</h3>
+                    <div class="space-y-3 mb-4">
+                        <div class="flex items-center justify-between p-3 border border-gray-200 rounded-lg">
+                            <div class="flex items-center">
+                                <input type="checkbox" id="habit1" class="mr-3 w-5 h-5 text-blue-600 rounded">
+                                <label for="habit1" class="text-gray-700">Drink 8 glasses of water</label>
+                            </div>
+                            <span class="text-sm text-gray-500">🔥 12 days</span>
+                        </div>
+                        
+                        <div class="flex items-center justify-between p-3 border border-gray-200 rounded-lg">
+                            <div class="flex items-center">
+                                <input type="checkbox" id="habit2" class="mr-3 w-5 h-5 text-blue-600 rounded" checked>
+                                <label for="habit2" class="text-gray-700 line-through">Take a 10-minute walk</label>
+                            </div>
+                            <span class="text-sm text-gray-500">🔥 8 days</span>
+                        </div>
+                        
+                        <div class="flex items-center justify-between p-3 border border-gray-200 rounded-lg">
+                            <div class="flex items-center">
+                                <input type="checkbox" id="habit3" class="mr-3 w-5 h-5 text-blue-600 rounded">
+                                <label for="habit3" class="text-gray-700">Write in gratitude journal</label>
+                            </div>
+                            <span class="text-sm text-gray-500">🔥 3 days</span>
+                        </div>
+                    </div>
+                    
+                    <div class="border-t pt-4">
+                        <h4 class="font-medium text-gray-800 mb-2">Add New Habit</h4>
+                        <div class="flex space-x-2">
+                            <input type="text" id="newHabit" placeholder="Enter habit name..." class="flex-1 p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <button onclick="addHabit()" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">Add</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl p-6 shadow-lg">
+                <h3 class="text-lg font-semibold mb-4 text-gray-800">Progress Visualization</h3>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <h4 class="font-medium text-gray-700 mb-2">Weekly Habit Completion</h4>
+                        <canvas id="habitProgressChart" width="400" height="200"></canvas>
+                    </div>
+                    <div>
+                        <h4 class="font-medium text-gray-700 mb-2">Streak Calendar</h4>
+                        <div class="grid grid-cols-7 gap-1 text-xs">
+                            <div class="text-center font-medium text-gray-500 py-1">S</div>
+                            <div class="text-center font-medium text-gray-500 py-1">M</div>
+                            <div class="text-center font-medium text-gray-500 py-1">T</div>
+                            <div class="text-center font-medium text-gray-500 py-1">W</div>
+                            <div class="text-center font-medium text-gray-500 py-1">T</div>
+                            <div class="text-center font-medium text-gray-500 py-1">F</div>
+                            <div class="text-center font-medium text-gray-500 py-1">S</div>
+                            
+                            <div class="w-8 h-8 bg-green-500 rounded flex items-center justify-center text-white">1</div>
+                            <div class="w-8 h-8 bg-green-500 rounded flex items-center justify-center text-white">2</div>
+                            <div class="w-8 h-8 bg-green-500 rounded flex items-center justify-center text-white">3</div>
+                            <div class="w-8 h-8 bg-green-500 rounded flex items-center justify-center text-white">4</div>
+                            <div class="w-8 h-8 bg-green-500 rounded flex items-center justify-center text-white">5</div>
+                            <div class="w-8 h-8 bg-gray-200 rounded flex items-center justify-center text-gray-500">6</div>
+                            <div class="w-8 h-8 bg-gray-200 rounded flex items-center justify-center text-gray-500">7</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Goals Management Page -->
+    <div id="goals" class="page hidden">
+        <div class="max-w-6xl mx-auto px-4 py-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-8">Goals Management</h1>
+            
+            <div class="grid lg:grid-cols-3 gap-6 mb-8">
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-xl p-6 shadow-lg mb-6">
+                        <h3 class="text-lg font-semibold mb-4 text-gray-800">Active Goals</h3>
+                        <div class="space-y-4">
+                            <div class="p-4 border-l-4 border-blue-500 bg-blue-50 rounded-r-lg">
+                                <div class="flex justify-between items-start mb-2">
+                                    <h4 class="font-medium text-blue-800">Improve Sleep Quality</h4>
+                                    <span class="text-sm bg-blue-200 text-blue-800 px-2 py-1 rounded">In Progress</span>
+                                </div>
+                                <p class="text-sm text-blue-700 mb-3">Get 7-8 hours of sleep consistently for 30 days</p>
+                                <div class="mb-3">
+                                    <div class="flex justify-between text-sm text-blue-600 mb-1">
+                                        <span>Progress</span>
+                                        <span>12/30 days</span>
+                                    </div>
+                                    <div class="w-full bg-blue-200 rounded-full h-2">
+                                        <div class="bg-blue-500 h-2 rounded-full" style="width: 40%"></div>
+                                    </div>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button onclick="updateGoalProgress('sleep')" class="bg-blue-500 text-white px-3 py-1 rounded text-sm hover:bg-blue-600">Update Progress</button>
+                                    <button onclick="editGoal('sleep')" class="bg-gray-100 text-gray-700 px-3 py-1 rounded text-sm hover:bg-gray-200">Edit</button>
+                                </div>
+                            </div>
+                            
+                            <div class="p-4 border-l-4 border-green-500 bg-green-50 rounded-r-lg">
+                                <div class="flex justify-between items-start mb-2">
+                                    <h4 class="font-medium text-green-800">Reduce Stress Levels</h4>
+                                    <span class="text-sm bg-green-200 text-green-800 px-2 py-1 rounded">On Track</span>
+                                </div>
+                                <p class="text-sm text-green-700 mb-3">Practice daily meditation and maintain mood score above 6</p>
+                                <div class="mb-3">
+                                    <div class="flex justify-between text-sm text-green-600 mb-1">
+                                        <span>Average Mood Score</span>
+                                        <span>7.2/10</span>
+                                    </div>
+                                    <div class="w-full bg-green-200 rounded-full h-2">
+                                        <div class="bg-green-500 h-2 rounded-full" style="width: 72%"></div>
+                                    </div>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button onclick="updateGoalProgress('stress')" class="bg-green-500 text-white px-3 py-1 rounded text-sm hover:bg-green-600">Update Progress</button>
+                                    <button onclick="editGoal('stress')" class="bg-gray-100 text-gray-700 px-3 py-1 rounded text-sm hover:bg-gray-200">Edit</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl p-6 shadow-lg">
+                        <h3 class="text-lg font-semibold mb-4 text-gray-800">Create New Goal</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Goal Title</label>
+                                <input type="text" id="goalTitle" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., Exercise 3 times per week">
+                            </div>
+                            <div class="grid md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                                    <select id="goalCategory" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                        <option value="">Select category</option>
+                                        <option value="sleep">Sleep</option>
+                                        <option value="exercise">Exercise</option>
+                                        <option value="nutrition">Nutrition</option>
+                                        <option value="mental-health">Mental Health</option>
+                                        <option value="social">Social</option>
+                                        <option value="academic">Academic</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Target Date</label>
+                                    <input type="date" id="goalDate" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                                <textarea id="goalDescription" rows="3" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Describe your goal and why it's important to you..."></textarea>
+                            </div>
+                            <button onclick="createGoal()" class="w-full bg-blue-500 text-white py-3 rounded-lg font-semibold hover:bg-blue-600 transition-colors">Create Goal</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div>
+                    <div class="bg-white rounded-xl p-6 shadow-lg mb-6">
+                        <h3 class="text-lg font-semibold mb-4 text-gray-800">SMART Goal Templates</h3>
+                        <div class="space-y-3">
+                            <button onclick="useTemplate('sleep')" class="w-full text-left p-3 border border-gray-200 rounded-lg hover:bg-gray-50">
+                                <div class="font-medium text-gray-800">Better Sleep</div>
+                                <div class="text-sm text-gray-600">7-8 hours nightly for 30 days</div>
+                            </button>
+                            <button onclick="useTemplate('exercise')" class="w-full text-left p-3 border border-gray-200 rounded-lg hover:bg-gray-50">
+                                <div class="font-medium text-gray-800">Regular Exercise</div>
+                                <div class="text-sm text-gray-600">3 workouts per week for 8 weeks</div>
+                            </button>
+                            <button onclick="useTemplate('mindfulness')" class="w-full text-left p-3 border border-gray-200 rounded-lg hover:bg-gray-50">
+                                <div class="font-medium text-gray-800">Daily Mindfulness</div>
+                                <div class="text-sm text-gray-600">10 minutes meditation daily</div>
+                            </button>
+                            <button onclick="useTemplate('social')" class="w-full text-left p-3 border border-gray-200 rounded-lg hover:bg-gray-50">
+                                <div class="font-medium text-gray-800">Social Connection</div>
+                                <div class="text-sm text-gray-600">Connect with friends 2x weekly</div>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl p-6 shadow-lg">
+                        <h3 class="text-lg font-semibold mb-4 text-gray-800">Reminders</h3>
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-700">Daily check-ins</span>
+                                <input type="checkbox" checked class="w-5 h-5 text-blue-600 rounded">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-700">Weekly progress review</span>
+                                <input type="checkbox" checked class="w-5 h-5 text-blue-600 rounded">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-700">Goal deadline alerts</span>
+                                <input type="checkbox" class="w-5 h-5 text-blue-600 rounded">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Page -->
+    <div id="profile" class="page hidden">
+        <div class="max-w-4xl mx-auto px-4 py-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-8">Profile & Preferences</h1>
+            
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-xl p-6 shadow-lg">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">Personal Information</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Display Name</label>
+                            <input type="text" value="Anonymous User" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                            <input type="email" value="user@example.com" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Time Zone</label>
+                            <select class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option>Eastern Time (ET)</option>
+                                <option>Central Time (CT)</option>
+                                <option>Mountain Time (MT)</option>
+                                <option>Pacific Time (PT)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl p-6 shadow-lg">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">Notification Settings</h3>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-700">Daily mood reminders</span>
+                            <input type="checkbox" checked class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-700">Weekly insights</span>
+                            <input type="checkbox" checked class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-700">Community updates</span>
+                            <input type="checkbox" class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-700">Emergency alerts</span>
+                            <input type="checkbox" checked class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl p-6 shadow-lg">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">Privacy & Data</h3>
+                    <div class="space-y-4">
+                        <button onclick="exportData()" class="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition-colors">Export My Data</button>
+                        <button onclick="deleteData()" class="w-full bg-red-500 text-white py-2 rounded-lg hover:bg-red-600 transition-colors">Delete All Data</button>
+                        <p class="text-xs text-gray-500">Your data is encrypted and stored securely. We never share personal information.</p>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl p-6 shadow-lg">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">Emergency Contacts</h3>
+                    <div class="space-y-3">
+                        <div class="p-3 border border-gray-200 rounded-lg">
+                            <p class="font-medium text-gray-800">Crisis Text Line</p>
+                            <p class="text-sm text-gray-600">Text HOME to 741741</p>
+                        </div>
+                        <div class="p-3 border border-gray-200 rounded-lg">
+                            <p class="font-medium text-gray-800">National Suicide Prevention Lifeline</p>
+                            <p class="text-sm text-gray-600">988</p>
+                        </div>
+                        <button onclick="addEmergencyContact()" class="w-full bg-gray-100 text-gray-700 py-2 rounded-lg hover:bg-gray-200 transition-colors">Add Personal Contact</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Emergency Support Page -->
+    <div id="emergency" class="page hidden">
+        <div class="max-w-4xl mx-auto px-4 py-8">
+            <div class="bg-red-50 border-l-4 border-red-500 p-4 mb-8">
+                <div class="flex">
+                    <div class="flex-shrink-0">
+                        <span class="text-red-500 text-xl">⚠️</span>
+                    </div>
+                    <div class="ml-3">
+                        <h3 class="text-lg font-medium text-red-800">Crisis Support Available 24/7</h3>
+                        <p class="text-red-700">If you're in immediate danger or having thoughts of self-harm, please reach out for help immediately.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="grid md:grid-cols-2 gap-6 mb-8">
+                <div class="bg-white rounded-xl p-6 shadow-lg">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">Immediate Help</h3>
+                    <div class="space-y-4">
+                        <div class="p-4 border-2 border-red-200 rounded-lg bg-red-50">
+                            <h4 class="font-medium text-red-800 mb-2">Emergency Services</h4>
+                            <p class="text-red-700 text-sm mb-2">For immediate life-threatening emergencies</p>
+                            <a href="tel:911" class="inline-block bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors">Call 911</a>
+                        </div>
+                        
+                        <div class="p-4 border-2 border-blue-200 rounded-lg bg-blue-50">
+                            <h4 class="font-medium text-blue-800 mb-2">Crisis Text Line</h4>
+                            <p class="text-blue-700 text-sm mb-2">Free, 24/7 support via text message</p>
+                            <a href="sms:741741?body=HOME" class="inline-block bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors">Text HOME to 741741</a>
+                        </div>
+                        
+                        <div class="p-4 border-2 border-green-200 rounded-lg bg-green-50">
+                            <h4 class="font-medium text-green-800 mb-2">Suicide Prevention Lifeline</h4>
+                            <p class="text-green-700 text-sm mb-2">Free, confidential support 24/7</p>
+                            <a href="tel:988" class="inline-block bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors">Call 988</a>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl p-6 shadow-lg">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">Campus Resources</h3>
+                    <div class="space-y-3">
+                        <div class="p-3 border border-gray-200 rounded-lg">
+                            <h4 class="font-medium text-gray-800">Student Counseling Center</h4>
+                            <p class="text-sm text-gray-600">Professional counseling services</p>
+                            <p class="text-sm text-blue-600">(555) 123-4567</p>
+                        </div>
+                        
+                        <div class="p-3 border border-gray-200 rounded-lg">
+                            <h4 class="font-medium text-gray-800">Health Services</h4>
+                            <p class="text-sm text-gray-600">Medical and mental health support</p>
+                            <p class="text-sm text-blue-600">(555) 123-4568</p>
+                        </div>
+                        
+                        <div class="p-3 border border-gray-200 rounded-lg">
+                            <h4 class="font-medium text-gray-800">Dean of Students</h4>
+                            <p class="text-sm text-gray-600">Academic and personal support</p>
+                            <p class="text-sm text-blue-600">(555) 123-4569</p>
+                        </div>
+                    </div>
+                    
+                    <button onclick="scheduleAppointment()" class="w-full mt-4 bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition-colors">Schedule Counseling Appointment</button>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl p-6 shadow-lg mb-6">
+                <h3 class="text-lg font-semibold mb-4 text-gray-800">Share Your Wellness Report</h3>
+                <p class="text-gray-600 mb-4">You can securely share your mood and wellness data with trusted contacts or healthcare providers.</p>
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Select Contact</label>
+                        <select class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option>Choose a contact...</option>
+                            <option>Campus Counselor</option>
+                            <option>Family Member</option>
+                            <option>Trusted Friend</option>
+                            <option>Healthcare Provider</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Time Period</label>
+                        <select class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option>Last 7 days</option>
+                            <option>Last 30 days</option>
+                            <option>Last 3 months</option>
+                            <option>All data</option>
+                        </select>
+                    </div>
+                </div>
+                <button onclick="shareWellnessReport()" class="mt-4 bg-green-500 text-white px-6 py-2 rounded-lg hover:bg-green-600 transition-colors">Share Report</button>
+            </div>
+            
+            <div class="bg-white rounded-xl p-6 shadow-lg">
+                <h3 class="text-lg font-semibold mb-4 text-gray-800">Self-Care Resources</h3>
+                <div class="grid md:grid-cols-3 gap-4">
+                    <button onclick="startBreathingExercise()" class="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 text-center">
+                        <div class="text-2xl mb-2">🫁</div>
+                        <div class="font-medium text-gray-800">Breathing Exercise</div>
+                        <div class="text-sm text-gray-600">5-minute guided breathing</div>
+                    </button>
+                    
+                    <button onclick="startMeditation()" class="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 text-center">
+                        <div class="text-2xl mb-2">🧘</div>
+                        <div class="font-medium text-gray-800">Quick Meditation</div>
+                        <div class="text-sm text-gray-600">10-minute mindfulness</div>
+                    </button>
+                    
+                    <button onclick="showGratitudePrompt()" class="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 text-center">
+                        <div class="text-2xl mb-2">📝</div>
+                        <div class="font-medium text-gray-800">Gratitude Journal</div>
+                        <div class="text-sm text-gray-600">Write 3 things you're grateful for</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let currentPage = 'home';
+        let selectedMood = null;
+        let selectedMoodEmoji = null;
+        let moodData = [];
+        let charts = {};
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCharts();
+            loadSampleData();
+        });
+
+        // Navigation
+        function showPage(pageId) {
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.add('hidden');
+            });
+            
+            // Show selected page
+            document.getElementById(pageId).classList.remove('hidden');
+            document.getElementById(pageId).classList.add('fade-in');
+            
+            // Update navigation
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-blue-600', 'font-semibold');
+                btn.classList.add('text-gray-600');
+            });
+            
+            currentPage = pageId;
+            
+            // Update charts if showing insights or dashboard
+            if (pageId === 'insights' || pageId === 'dashboard') {
+                setTimeout(updateCharts, 100);
+            }
+        }
+
+        // Mood selection
+        function selectMood(mood, emoji) {
+            // Remove previous selection
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+                btn.classList.remove('selected', 'border-blue-500', 'bg-blue-50');
+            });
+            
+            // Add selection to clicked button
+            const selectedBtn = document.querySelector(`[data-mood="${mood}"]`);
+            selectedBtn.classList.add('selected', 'border-blue-500', 'bg-blue-50');
+            
+            selectedMood = mood;
+            selectedMoodEmoji = emoji;
+        }
+
+        // Save mood data
+        function saveMood() {
+            if (!selectedMood) {
+                showNotification('Please select a mood first!', 'error');
+                return;
+            }
+            
+            const sleepHours = document.getElementById('sleepHours').value;
+            const energyLevel = document.getElementById('energyLevel').value;
+            const notes = document.getElementById('moodNotes').value;
+            
+            if (!sleepHours || !energyLevel) {
+                showNotification('Please fill in sleep hours and energy level!', 'error');
+                return;
+            }
+            
+            const moodEntry = {
+                date: new Date().toISOString(),
+                mood: selectedMood,
+                emoji: selectedMoodEmoji,
+                sleep: parseFloat(sleepHours),
+                energy: energyLevel,
+                notes: notes
+            };
+            
+            moodData.push(moodEntry);
+            localStorage.setItem('moodData', JSON.stringify(moodData));
+            
+            // Update dashboard
+            updateDashboard(moodEntry);
+            
+            // Clear form
+            clearMoodForm();
+            
+            showNotification('Mood saved successfully!', 'success');
+            
+            // Show personalized recommendation
+            setTimeout(() => {
+                showPersonalizedRecommendation(moodEntry);
+            }, 2000);
+        }
+
+        function clearMoodForm() {
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+                btn.classList.remove('selected', 'border-blue-500', 'bg-blue-50');
+            });
+            document.getElementById('sleepHours').value = '';
+            document.getElementById('energyLevel').value = '';
+            document.getElementById('moodNotes').value = '';
+            selectedMood = null;
+            selectedMoodEmoji = null;
+        }
+
+        function updateDashboard(latestEntry) {
+            document.getElementById('todayMoodEmoji').textContent = latestEntry.emoji;
+            document.getElementById('todayMoodText').textContent = latestEntry.mood.charAt(0).toUpperCase() + latestEntry.mood.slice(1);
+            document.getElementById('todaySleep').textContent = latestEntry.sleep + ' hours';
+            document.getElementById('todayEnergy').textContent = latestEntry.energy.charAt(0).toUpperCase() + latestEntry.energy.slice(1);
+        }
+
+        function showPersonalizedRecommendation(entry) {
+            let recommendation = '';
+            
+            if (entry.mood === 'stressed' || entry.mood === 'anxious') {
+                recommendation = 'Try a 5-minute breathing exercise or take a short walk outside.';
+            } else if (entry.mood === 'tired' && entry.sleep < 7) {
+                recommendation = 'Consider going to bed 30 minutes earlier tonight for better rest.';
+            } else if (entry.mood === 'sad') {
+                recommendation = 'Reach out to a friend or try journaling about your feelings.';
+            } else if (entry.mood === 'happy' || entry.mood === 'motivated') {
+                recommendation = 'Great energy! This might be a good time to tackle challenging tasks.';
+            }
+            
+            if (recommendation) {
+                showNotification(recommendation, 'info');
+            }
+        }
+
+        // Notifications
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            const notificationText = document.getElementById('notificationText');
+            
+            notificationText.textContent = message;
+            
+            // Set color based on type
+            notification.className = 'notification';
+            if (type === 'error') {
+                notification.classList.add('bg-red-500');
+            } else if (type === 'info') {
+                notification.classList.add('bg-blue-500');
+            } else {
+                notification.classList.add('bg-green-500');
+            }
+            
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                hideNotification();
+            }, 5000);
+        }
+
+        function hideNotification() {
+            document.getElementById('notification').classList.remove('show');
+        }
+
+        // Charts
+        function initializeCharts() {
+            // Weekly mood chart for dashboard
+            const weeklyCtx = document.getElementById('weeklyMoodChart');
+            if (weeklyCtx) {
+                charts.weekly = new Chart(weeklyCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                        datasets: [{
+                            label: 'Mood Score',
+                            data: [7, 5, 8, 6, 9, 8, 7],
+                            borderColor: '#3B82F6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 10
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function updateCharts() {
+            // Mood trend chart
+            const moodCtx = document.getElementById('moodTrendChart');
+            if (moodCtx && !charts.moodTrend) {
+                charts.moodTrend = new Chart(moodCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+                        datasets: [{
+                            label: 'Average Mood',
+                            data: [6.5, 7.2, 6.8, 7.5],
+                            borderColor: '#3B82F6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 10
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // Sleep vs mood chart
+            const sleepCtx = document.getElementById('sleepMoodChart');
+            if (sleepCtx && !charts.sleepMood) {
+                charts.sleepMood = new Chart(sleepCtx, {
+                    type: 'scatter',
+                    data: {
+                        datasets: [{
+                            label: 'Sleep vs Mood',
+                            data: [
+                                {x: 6, y: 5},
+                                {x: 7, y: 7},
+                                {x: 8, y: 8},
+                                {x: 7.5, y: 7.5},
+                                {x: 6.5, y: 6},
+                                {x: 8.5, y: 9}
+                            ],
+                            backgroundColor: '#3B82F6'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Sleep Hours'
+                                }
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'Mood Score'
+                                },
+                                beginAtZero: true,
+                                max: 10
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Sample data
+        function loadSampleData() {
+            const sampleData = [
+                {
+                    date: new Date(Date.now() - 86400000).toISOString(),
+                    mood: 'happy',
+                    emoji: '😊',
+                    sleep: 7.5,
+                    energy: 'high',
+                    notes: 'Great day at school!'
+                }
+            ];
+            
+            const stored = localStorage.getItem('moodData');
+            if (stored) {
+                moodData = JSON.parse(stored);
+            } else {
+                moodData = sampleData;
+                localStorage.setItem('moodData', JSON.stringify(moodData));
+            }
+            
+            if (moodData.length > 0) {
+                updateDashboard(moodData[moodData.length - 1]);
+            }
+        }
+
+        // Resource functions
+        function bookmarkResource(type) {
+            showNotification(`Resource bookmarked! Check your saved items in your profile.`, 'success');
+        }
+
+        function shareResource(type) {
+            showNotification(`Share link copied to clipboard!`, 'success');
+        }
+
+        // Community functions
+        function postDiscussion() {
+            showNotification('Discussion posted! Thank you for sharing with the community.', 'success');
+        }
+
+        // Profile functions
+        function exportData() {
+            const data = {
+                moodData: moodData,
+                exportDate: new Date().toISOString()
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'wellness-data.json';
+            a.click();
+            
+            showNotification('Data exported successfully!', 'success');
+        }
+
+        function deleteData() {
+            if (confirm('Are you sure you want to delete all your data? This cannot be undone.')) {
+                localStorage.removeItem('moodData');
+                moodData = [];
+                showNotification('All data has been deleted.', 'info');
+            }
+        }
+
+        function addEmergencyContact() {
+            showNotification('Emergency contact feature coming soon!', 'info');
+        }
+
+        function downloadReport() {
+            showNotification('Generating your wellness report...', 'info');
+            setTimeout(() => {
+                showNotification('Report downloaded successfully!', 'success');
+            }, 2000);
+        }
+
+        // Search functionality
+        document.getElementById('resourceSearch')?.addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            // In a real app, this would filter the resources
+            console.log('Searching for:', searchTerm);
+        });
+
+        // Challenge functions
+        function completeChallenge(type) {
+            showNotification(`Great job! Challenge completed for today. Keep up the streak! 🔥`, 'success');
+        }
+
+        function showChallengeLibrary() {
+            showNotification('Challenge library coming soon! More wellness challenges will be available.', 'info');
+        }
+
+        function addHabit() {
+            const habitInput = document.getElementById('newHabit');
+            const habitName = habitInput.value.trim();
+            
+            if (habitName) {
+                showNotification(`New habit "${habitName}" added successfully!`, 'success');
+                habitInput.value = '';
+            } else {
+                showNotification('Please enter a habit name.', 'error');
+            }
+        }
+
+        // Goal functions
+        function createGoal() {
+            const title = document.getElementById('goalTitle').value;
+            const category = document.getElementById('goalCategory').value;
+            const date = document.getElementById('goalDate').value;
+            const description = document.getElementById('goalDescription').value;
+            
+            if (!title || !category || !date) {
+                showNotification('Please fill in all required fields.', 'error');
+                return;
+            }
+            
+            showNotification('Goal created successfully! You can track your progress in the Goals section.', 'success');
+            
+            // Clear form
+            document.getElementById('goalTitle').value = '';
+            document.getElementById('goalCategory').value = '';
+            document.getElementById('goalDate').value = '';
+            document.getElementById('goalDescription').value = '';
+        }
+
+        function updateGoalProgress(goalType) {
+            showNotification('Progress updated! Keep working towards your goal.', 'success');
+        }
+
+        function editGoal(goalType) {
+            showNotification('Goal editing feature coming soon!', 'info');
+        }
+
+        function useTemplate(templateType) {
+            const templates = {
+                sleep: {
+                    title: 'Improve Sleep Quality',
+                    category: 'sleep',
+                    description: 'Get 7-8 hours of quality sleep consistently for better health and mood.'
+                },
+                exercise: {
+                    title: 'Regular Exercise Routine',
+                    category: 'exercise',
+                    description: 'Exercise 3 times per week to improve physical and mental wellbeing.'
+                },
+                mindfulness: {
+                    title: 'Daily Mindfulness Practice',
+                    category: 'mental-health',
+                    description: 'Practice 10 minutes of meditation daily to reduce stress and improve focus.'
+                },
+                social: {
+                    title: 'Social Connection',
+                    category: 'social',
+                    description: 'Connect with friends or family members at least twice per week.'
+                }
+            };
+            
+            const template = templates[templateType];
+            if (template) {
+                document.getElementById('goalTitle').value = template.title;
+                document.getElementById('goalCategory').value = template.category;
+                document.getElementById('goalDescription').value = template.description;
+                showNotification('Template loaded! Adjust the details and create your goal.', 'success');
+            }
+        }
+
+        // Emergency functions
+        function scheduleAppointment() {
+            showNotification('Appointment scheduling feature coming soon! Please call the counseling center directly.', 'info');
+        }
+
+        function shareWellnessReport() {
+            showNotification('Wellness report shared securely with your selected contact.', 'success');
+        }
+
+        function startBreathingExercise() {
+            showNotification('Starting 5-minute breathing exercise... Breathe in slowly for 4 counts, hold for 4, exhale for 6.', 'info');
+        }
+
+        function startMeditation() {
+            showNotification('Starting 10-minute guided meditation... Find a comfortable position and close your eyes.', 'info');
+        }
+
+        function showGratitudePrompt() {
+            const gratitude = prompt('Write 3 things you\'re grateful for today (separate with commas):');
+            if (gratitude) {
+                showNotification('Thank you for practicing gratitude! This helps improve your overall wellbeing.', 'success');
+            }
+        }
+
+        // Habit tracking
+        document.addEventListener('change', function(e) {
+            if (e.target.type === 'checkbox' && e.target.id.startsWith('habit')) {
+                if (e.target.checked) {
+                    showNotification('Habit completed! Great job staying consistent.', 'success');
+                }
+            }
+        });
+
+        // Advanced Analytics Functions
+        function generatePDFReport() {
+            showNotification('Generating comprehensive PDF report with all your wellness data...', 'info');
+            setTimeout(() => {
+                showNotification('PDF report generated successfully! Check your downloads.', 'success');
+            }, 3000);
+        }
+
+        function generateTherapistReport() {
+            showNotification('Creating therapist-friendly summary report...', 'info');
+            setTimeout(() => {
+                showNotification('Professional report ready! This includes key patterns and recommendations.', 'success');
+            }, 2500);
+        }
+
+        // AI Chatbot Functions
+        function toggleChatbot() {
+            const chatbot = document.getElementById('chatbot');
+            chatbot.classList.toggle('hidden');
+        }
+
+        function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (message) {
+                addChatMessage(message, 'user');
+                input.value = '';
+                
+                // Simulate AI response
+                setTimeout(() => {
+                    const response = generateAIResponse(message);
+                    addChatMessage(response, 'ai');
+                }, 1000);
+            }
+        }
+
+        function quickChat(type) {
+            const messages = {
+                'stressed': "I'm feeling really stressed right now",
+                'anxious': "I'm feeling anxious and need some help",
+                'tips': "Can you give me some wellness tips?"
+            };
+            
+            const message = messages[type];
+            addChatMessage(message, 'user');
+            
+            setTimeout(() => {
+                const response = generateAIResponse(message);
+                addChatMessage(response, 'ai');
+            }, 1000);
+        }
+
+        function addChatMessage(message, sender) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            
+            if (sender === 'user') {
+                messageDiv.className = 'bg-blue-500 text-white p-3 rounded-lg ml-8';
+                messageDiv.innerHTML = `<p class="text-sm">${message}</p>`;
+            } else {
+                messageDiv.className = 'bg-purple-50 p-3 rounded-lg mr-8';
+                messageDiv.innerHTML = `<p class="text-sm text-purple-800">${message}</p>`;
+            }
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function generateAIResponse(message) {
+            const lowerMessage = message.toLowerCase();
+            
+            if (lowerMessage.includes('stress')) {
+                return "I understand you're feeling stressed. Try the 4-7-8 breathing technique: breathe in for 4 counts, hold for 7, exhale for 8. Would you like me to guide you through it?";
+            } else if (lowerMessage.includes('anxious')) {
+                return "Anxiety can be overwhelming. Remember that this feeling is temporary. Try grounding yourself by naming 5 things you can see, 4 you can touch, 3 you can hear, 2 you can smell, and 1 you can taste.";
+            } else if (lowerMessage.includes('tips')) {
+                return "Here are some quick wellness tips: 1) Take 3 deep breaths, 2) Drink a glass of water, 3) Step outside for fresh air, 4) Write down one thing you're grateful for. Which one would you like to try first?";
+            } else if (lowerMessage.includes('sleep')) {
+                return "Good sleep is crucial for wellness. Try to maintain a consistent bedtime, avoid screens 1 hour before bed, and create a relaxing bedtime routine. How has your sleep been lately?";
+            } else {
+                return "Thank you for sharing that with me. Remember that it's completely normal to have ups and downs. You're taking a positive step by tracking your wellness. Is there anything specific I can help you with today?";
+            }
+        }
+
+        // Wellness Tools Functions
+        function startBreathingTool() {
+            showNotification('Starting guided breathing exercise... Follow the visual cues and breathe slowly.', 'info');
+            // In a real app, this would open a breathing exercise interface
+            setTimeout(() => {
+                showNotification('Great job! You completed a 5-minute breathing session. How do you feel?', 'success');
+            }, 5000);
+        }
+
+        function openMeditationLibrary() {
+            showNotification('Opening meditation library... Choose from sleep, anxiety, focus, or self-compassion sessions.', 'info');
+            // In a real app, this would show a library of meditation options
+        }
+
+        function openGratitudeJournal() {
+            const gratitude = prompt('What are 3 things you\'re grateful for today? (Separate with commas)');
+            if (gratitude) {
+                showNotification('Thank you for practicing gratitude! This helps rewire your brain for positivity.', 'success');
+                // In a real app, this would save to a gratitude journal
+            }
+        }
+
+        // Enhanced Resource Functions
+        function startBreathingTool() {
+            showNotification('🫁 Starting breathing exercise... Breathe in for 4, hold for 4, out for 6. Repeat 5 times.', 'info');
+        }
+
+        function openMeditationLibrary() {
+            showNotification('🧘 Meditation library opened! Choose from: Sleep Stories, Anxiety Relief, Focus Boost, or Self-Compassion.', 'info');
+        }
+
+        function openGratitudeJournal() {
+            const entry = prompt('Gratitude Journal Entry:\n\nWhat are you grateful for today?');
+            if (entry) {
+                showNotification('📝 Gratitude entry saved! Regular gratitude practice improves overall wellbeing.', 'success');
+            }
+        }
+
+        // Chat input enter key support
+        document.addEventListener('DOMContentLoaded', function() {
+            const chatInput = document.getElementById('chatInput');
+            if (chatInput) {
+                chatInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        sendChatMessage();
+                    }
+                });
+            }
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97e579dca579a7e4',t:'MTc1Nzc0Mzc2OS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
